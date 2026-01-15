@@ -1,0 +1,37 @@
+import time
+import pandas as pd
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
+from webdriver_manager.chrome import ChromeDriverManager
+
+# Setup Chrome in headless mode (optional)
+options = webdriver.ChromeOptions()
+options.add_argument("--headless")  # comment this line if you want to see browser
+
+driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
+
+# Open IMDb Top 250 Movies page
+url = "https://www.imdb.com/chart/top/"
+driver.get(url)
+time.sleep(3)  # wait for page to load
+
+# Extract movie elements
+movies = driver.find_elements(By.CSS_SELECTOR, "tbody.lister-list tr")
+
+movie_data = []
+for rank, movie in enumerate(movies, start=1):
+    title = movie.find_element(By.CSS_SELECTOR, "td.titleColumn a").text
+    year = movie.find_element(By.CSS_SELECTOR, "td.titleColumn span.secondaryInfo").text.strip("()")
+    rating = movie.find_element(By.CSS_SELECTOR, "td.imdbRating strong").text
+    movie_data.append([rank, title, year, rating])
+
+driver.quit()
+
+# Save to CSV
+df = pd.DataFrame(movie_data, columns=["Rank", "Title", "Year", "Rating"])
+df.to_csv("imdb_top_250.csv", index=False)
+
+print("Scraping completed! Data saved to imdb_top_250.csv")
+print(df.head(10))  # show first 10 rows
+print("CSV saved successfully")
